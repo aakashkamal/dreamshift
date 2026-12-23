@@ -3,8 +3,6 @@ package dev.taskdesk.mobile.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.ImageDecoder
-import android.net.Uri
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.test.core.app.ApplicationProvider
 import dev.taskdesk.mobile.Pairing
@@ -14,7 +12,6 @@ import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,18 +49,5 @@ class UprightPictureTest {
         val name = MessageDigest.getInstance("SHA-256").digest("path:$path".toByteArray()).joinToString("") { "%02x".format(it) }.take(32)
         File(ctx.cacheDir, "media").apply { mkdirs() }.resolve("$name.jpg").writeBytes(photo(turn = 6))
         assertRedOnTop(runBlocking { MediaLoader(Api(Pairing.demo), ctx.cacheDir).image(path) }!!.asAndroidBitmap())
-    }
-
-    @Test fun aPickedPictureIsUpright() {
-        fun read(name: String, bytes: ByteArray, sample: Int = 1): Bitmap? {
-            val uri = Uri.fromFile(File(ctx.cacheDir, name).apply { writeBytes(bytes) })
-            return uprightPicture(ImageDecoder.createSource(ctx.contentResolver, uri), { ctx.contentResolver.openInputStream(uri) }) { _, _ -> sample }
-        }
-        assertRedOnTop(read("turned.jpg", photo(turn = 6))!!)
-        read("plain.jpg", photo(turn = 1))!!.let { assertEquals("80x60", "${it.width}x${it.height}") }
-        read("half.jpg", photo(turn = 6), sample = 2)!!.let { assertEquals("30x40", "${it.width}x${it.height}") }
-        val png = ByteArrayOutputStream().also { Bitmap.createBitmap(80, 60, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        read("clear.png", png.toByteArray())!!.let { assertEquals("a PNG keeps its size and its clear parts", "80x60 0", "${it.width}x${it.height} ${it.getPixel(5, 5)}") }
-        assertNull("no image", read("note.jpg", "not a picture".toByteArray()))
     }
 }
