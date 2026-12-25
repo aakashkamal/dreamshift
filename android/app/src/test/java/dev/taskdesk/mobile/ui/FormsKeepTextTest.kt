@@ -7,6 +7,7 @@ import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
@@ -77,5 +79,21 @@ class FormsKeepTextTest {
         compose.onNodeWithText("Every day 9:00").assertExists()
         turn.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("Every day 9:00").assertExists()
+    }
+
+    /** The secret URL of a new webhook is shown only once, so a turn must not take it away. */
+    @Test
+    fun aNewWebhookKeepsItsUrlWhenThePhoneTurns() {
+        val turn = StateRestorationTester(compose)
+        val call: SettingsCall = { _, method, _ ->
+            if (method == "GET") "{}" else """{"webhook":{"id":"1","name":"CI"},"url":"https://example.com/webhook/1"}"""
+        }
+        turn.setContent { WebhooksPage(call, offline = false, onBack = {}) }
+        compose.onNodeWithText("New webhook").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Name")).performScrollTo().performTextInput("CI")
+        compose.onNode(hasClickAction() and hasText("Create webhook")).performScrollTo().performClick()
+        compose.onNodeWithText("https://example.com/webhook/1").assertExists()
+        turn.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("https://example.com/webhook/1").assertExists()
     }
 }
