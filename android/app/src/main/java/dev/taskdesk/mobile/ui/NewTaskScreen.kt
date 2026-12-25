@@ -124,7 +124,7 @@ fun NewTaskScreen(
     val outbox by dev.taskdesk.mobile.VoiceOutbox.items.collectAsState()
     val unsentTasks = outbox.filter { it.newTask != null && !it.sent && it.failed != null }
     var prompt by rememberSaveable { mutableStateOf(shared?.text.orEmpty()) }
-    var files by remember { mutableStateOf(shared?.uris.orEmpty()) }
+    var files by rememberSaveable(stateSaver = FilesSaver) { mutableStateOf(shared?.uris.orEmpty()) }
     // "" = the default model, "auto" = Automatic, else "<provider>\u0000<model>".
     var model by rememberSaveable { mutableStateOf("") }
     // The picked model's options (reasoning, speed, …); a new model starts with its defaults.
