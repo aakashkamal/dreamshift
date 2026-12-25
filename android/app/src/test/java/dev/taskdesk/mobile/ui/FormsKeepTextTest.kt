@@ -96,4 +96,15 @@ class FormsKeepTextTest {
         turn.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("https://example.com/webhook/1").assertExists()
     }
+
+    /** The form for a new webhook stays open, with what is typed. */
+    @Test
+    fun aNewWebhookKeepsItsFormWhenThePhoneTurns() {
+        val turn = StateRestorationTester(compose)
+        turn.setContent { WebhooksPage({ _, _, _ -> "{}" }, offline = false, onBack = {}) }
+        compose.onNodeWithText("New webhook").performScrollTo().performClick()
+        compose.onNode(hasSetTextAction() and hasText("Name")).performScrollTo().performTextInput("GitHub CI")
+        turn.emulateSavedInstanceStateRestore()
+        compose.onNode(hasSetTextAction() and hasText("GitHub CI")).assertExists()
+    }
 }

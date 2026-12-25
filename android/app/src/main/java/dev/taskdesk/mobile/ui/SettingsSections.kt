@@ -1237,10 +1237,10 @@ internal fun WebhooksPage(call: SettingsCall, offline: Boolean, onBack: () -> Un
     var privateBase by remember { mutableStateOf(false) }
     val visit = rememberSaveable { java.util.UUID.randomUUID().toString() }
     val created = newWebhook?.takeIf { it.visit == visit }
-    var adding by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
-    var cwd by remember { mutableStateOf("") }
-    var allowReply by remember { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var cwd by rememberSaveable { mutableStateOf("") }
+    var allowReply by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf<Note?>(null) }
