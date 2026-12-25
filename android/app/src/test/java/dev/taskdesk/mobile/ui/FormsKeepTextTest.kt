@@ -6,6 +6,7 @@ import androidx.activity.result.ActivityResultRegistry
 import androidx.activity.result.ActivityResultRegistryOwner
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -13,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.core.app.ActivityOptionsCompat
 import org.junit.Rule
@@ -60,5 +62,20 @@ class FormsKeepTextTest {
         compose.onNodeWithText("plan.pdf").assertExists()
         turn.emulateSavedInstanceStateRestore()
         compose.onNodeWithText("plan.pdf").assertExists()
+    }
+
+    /** So does the schedule picked for a new scheduled chat, else it runs only once. */
+    @Test
+    fun aNewScheduledChatKeepsItsRepeatWhenThePhoneTurns() {
+        val turn = StateRestorationTester(compose)
+        turn.setContent {
+            NewTaskScreen(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), {}, false, null, false, false, null, onBack = {}, onDictate = { _, _ -> }, onStart = {}, startRepeat = true)
+        }
+        compose.onNodeWithText("Every weekday 9:00").performClick()
+        compose.onNodeWithText("Every day").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Done").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithText("Every day 9:00").assertExists()
+        turn.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("Every day 9:00").assertExists()
     }
 }
