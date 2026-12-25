@@ -1,12 +1,20 @@
 package dev.taskdesk.mobile.ui
 
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.core.app.ActivityOptionsCompat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,5 +37,28 @@ class FormsKeepTextTest {
         compose.onNode(hasSetTextAction() and hasText("To-do")).performTextInput("Call the bank")
         turn.emulateSavedInstanceStateRestore()
         compose.onNode(hasSetTextAction() and hasText("Call the bank")).assertExists()
+    }
+
+    /** The file picked for a new chat stays too. */
+    @Test
+    fun aNewChatKeepsItsFileWhenThePhoneTurns() {
+        val picker = object : ActivityResultRegistryOwner {
+            override val activityResultRegistry = object : ActivityResultRegistry() {
+                override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                    dispatchResult(requestCode, listOf(Uri.parse("content://files/plan.pdf")))
+                }
+            }
+        }
+        val turn = StateRestorationTester(compose)
+        turn.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) {
+                NewTaskScreen(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), {}, false, null, false, false, null, onBack = {}, onDictate = { _, _ -> }, onStart = {})
+            }
+        }
+        compose.onNodeWithContentDescription("Attach").performClick()
+        compose.onNodeWithText("File").performClick()
+        compose.onNodeWithText("plan.pdf").assertExists()
+        turn.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText("plan.pdf").assertExists()
     }
 }
