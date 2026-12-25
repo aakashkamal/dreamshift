@@ -107,4 +107,15 @@ class FormsKeepTextTest {
         turn.emulateSavedInstanceStateRestore()
         compose.onNode(hasSetTextAction() and hasText("GitHub CI")).assertExists()
     }
+
+    /** A memory note stays open with its text too. */
+    @Test
+    fun aNewMemoryNoteKeepsItsTextWhenThePhoneTurns() {
+        val turn = StateRestorationTester(compose)
+        turn.setContent { MemoryPage({ _, _, _ -> "{}" }, offline = false, onBack = {}) }
+        compose.onNodeWithText("Add note").performClick()
+        compose.onNode(hasSetTextAction() and hasText("Text")).performScrollTo().performTextInput("Reports go out on Fridays")
+        turn.emulateSavedInstanceStateRestore()
+        compose.onNode(hasSetTextAction() and hasText("Reports go out on Fridays")).assertExists()
+    }
 }

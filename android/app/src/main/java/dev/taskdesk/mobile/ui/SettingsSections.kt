@@ -316,8 +316,8 @@ internal fun MemoryPage(call: SettingsCall, offline: Boolean, onBack: () -> Unit
     var note by remember { mutableStateOf<Note?>(null) }
     var q by remember { mutableStateOf("") }
     var type by remember { mutableStateOf("all") }
-    var open by remember { mutableStateOf<String?>(null) }
-    var adding by remember { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var gone by remember { mutableStateOf<String?>(null) }
     suspend fun load() { runCatching { call.read<MemoryState>("/api/memory") }.onSuccess { state = it }.onFailure { note = failed(it) } }
@@ -407,7 +407,7 @@ private fun MemoryNoteRow(call: SettingsCall, n: MemoryNoteMeta, open: Boolean, 
     val p = LocalPalette.current
     var full by remember(n.name) { mutableStateOf<MemoryNote?>(null) }
     var loadingNote by remember(n.name) { mutableStateOf(false) }
-    var editing by remember(n.name) { mutableStateOf(false) }
+    var editing by rememberSaveable(n.name, key = "editing:${n.name}") { mutableStateOf(false) }
     LaunchedEffect(open, n.mtimeMs) {
         if (!open) { editing = false; return@LaunchedEffect }
         loadingNote = true
@@ -447,9 +447,11 @@ private fun MemoryNoteRow(call: SettingsCall, n: MemoryNoteMeta, open: Boolean, 
 @Composable
 private fun NoteEditor(call: SettingsCall, note: MemoryNote?, offline: Boolean, onCancel: () -> Unit, onSaved: (String) -> Unit) {
     val scope = rememberCoroutineScope()
-    var type by remember { mutableStateOf(note?.type?.takeIf { it in MEMORY_TYPES } ?: "user") }
-    var description by remember { mutableStateOf(note?.description ?: "") }
-    var body by remember { mutableStateOf(note?.body ?: "") }
+    // Each note under its own key: after a turn the list loads again, and text must not land in another note.
+    val key = "note:${note?.name}"
+    var type by rememberSaveable(key = "$key:type") { mutableStateOf(note?.type?.takeIf { it in MEMORY_TYPES } ?: "user") }
+    var description by rememberSaveable(key = "$key:description") { mutableStateOf(note?.description ?: "") }
+    var body by rememberSaveable(key = "$key:body") { mutableStateOf(note?.body ?: "") }
     var err by remember { mutableStateOf<String?>(null) }
     var similar by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
